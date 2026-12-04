@@ -20,8 +20,8 @@ cd "$(dirname "$0")"
 
 # ---------------- 配置 ----------------
 PROJECT="adskill"
-VERSION="2.0"
-VERSION_CODE="2"
+VERSION="4.2"
+VERSION_CODE="6"
 
 ANDROID_HOME="${ANDROID_HOME:-/opt/android}"
 BT_VERSION="${BT_VERSION:-35.0.0}"
@@ -92,11 +92,15 @@ echo ">> AndroidManifest"
 sed 's|xmlns:android="http://schemas.android.com/apk/res/android"|xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.shuoh118.adskill"|' \
     app/src/main/AndroidManifest.xml > "$WORK/AndroidManifest.xml"
 
+echo ">> aapt2 compile"
+$RUN "$BT/aapt2" compile --dir app/src/main/res -o "$WORK/res.zip"
+
 echo ">> aapt2 link"
 $RUN "$BT/aapt2" link \
     -o "$WORK/base.apk" \
     --manifest "$WORK/AndroidManifest.xml" \
     -I "$AJ" \
+    -R "$WORK/res.zip" \
     --java "$WORK/gen" \
     --min-sdk-version "$MIN_SDK" \
     --target-sdk-version "$TARGET_SDK" \

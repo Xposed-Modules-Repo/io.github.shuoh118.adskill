@@ -16,7 +16,10 @@ public final class Profile {
     // 应用类型
     public enum Kind {
         NETEASE,
-        KUAISHOU
+        KUAISHOU,
+        COOLAPK,
+        ZHIHU,
+        GENERIC
     }
 
     public final Kind kind;
@@ -114,6 +117,39 @@ public final class Profile {
             true
     );
 
+    // ---------- 酷安 ----------
+    public static final Profile COOLAPK = new Profile(
+            Kind.COOLAPK,
+            "com.coolapk.market",
+            new String[]{"com.coolapk."},
+            new String[]{"广告", "赞助"},
+            new String[]{"feedDetailReplySponsorCard"},
+            false,
+            true
+    );
+
+    // ---------- 知乎 ----------
+    public static final Profile ZHIHU = new Profile(
+            Kind.ZHIHU,
+            "com.zhihu.android",
+            new String[]{"com.zhihu."},
+            new String[]{"广告"},
+            new String[0],
+            false,
+            true
+    );
+
+    // ---------- 通用（只走域名拦截） ----------
+    public static final Profile GENERIC = new Profile(
+            Kind.GENERIC,
+            "",
+            new String[0],
+            new String[0],
+            new String[0],
+            false,
+            false
+    );
+
     // 按包名取策略
     public static Profile of(String pkg) {
         if (pkg == null) {
@@ -128,10 +164,30 @@ public final class Profile {
         if (pkg.equals(KUAISHOU_LITE.pkg)) {
             return KUAISHOU_LITE;
         }
-        return null;
+        if (pkg.equals(COOLAPK.pkg)) {
+            return COOLAPK;
+        }
+        if (pkg.equals(ZHIHU.pkg)) {
+            return ZHIHU;
+        }
+        // 其他应用一律走通用层，只做域名拦截
+        return GENERIC;
     }
 
     public boolean isKuaishou() {
         return kind == Kind.KUAISHOU;
     }
+
+    public boolean isCoolapk() {
+        return kind == Kind.COOLAPK;
+    }
+
+    public boolean isZhihu() {
+        return kind == Kind.ZHIHU;
+    }
+
+    public boolean isGeneric() {
+        return kind == Kind.GENERIC;
+    }
+
 }

@@ -83,14 +83,114 @@ public final class Bootstrap {
         }
         Ctx.set(profile);
         SplashWindow.open();
+        SkipKiller.open();
+
+        /*
+         * 兼容模式：只处理开屏，不碰网络和广告 SDK。
+         * 这类 App 的播放器和广告位共用一套状态机，
+         * 广告被拦掉后播放器会一直等回调，表现就是正片黑屏（issue #4）。
+         */
+        if (Cfg.isCompat(real)) {
+            Xp.log("compat mode pkg=" + real);
+            if (Cfg.KILL_SPLASH) {
+                try {
+                    SplashWatch.install();
+                    Xp.log("compat splashwatch ok");
+                } catch (Throwable t) {
+                    Xp.err("compat SplashWatch failed", t);
+                }
+            }
+            return;
+        }
+
+        // 通用层：广告域名拦截，对所有应用生效
+        try {
+            AdUrlHook.install();
+        } catch (Throwable t) {
+            Xp.err("AdUrlHook failed", t);
+        }
         Xp.log("install begin pkg=" + real + " kind=" + profile.kind
                 + " pid=" + android.os.Process.myPid());
 
         // 快手走独立路径，不用网易云那套
-        if (profile.isKuaishou()) {
+        if (profile.isGeneric()) {
+            installGeneric(cl, real);
+        } else if (profile.isKuaishou()) {
             installKuaishou(cl, profile);
+        } else if (profile.isCoolapk()) {
+            installCoolapk(cl, profile);
+        } else if (profile.isZhihu()) {
+            installZhihu(cl, profile);
         } else {
             installNetease(cl, profile);
+        }
+    }
+
+    /*
+     * 这几个是 IM / 支付类，界面一旦被误摘就是聊天记录或付款页出问题，
+     * 代价远大于去掉一个广告位，所以只做域名 + SDK + 开屏，不做通用视图过滤。
+     */
+    private static final String[] VIEW_SKIP = {
+            "com.tencent.mm",
+            "com.tencent.mobileqq",
+            "com.eg.android.AlipayGphone"
+    };
+
+    private static boolean skipViewHook(String pkg) {
+        for (String p : VIEW_SKIP) {
+            if (p.equals(pkg)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /*
+     * 通用应用：没有针对性规则的那些（scope.list 里其余 30 多个包）。
+     *
+     * 4.1 之前这里只装了域名拦截，等于"报了支持其实没干活"。
+     * 现在装四层跨 App 也成立的通用规则：
+     *   1. 广告 SDK 入口 —— 穿山甲 / 优量汇 / 百度 / 快手联盟 / Mintegral ...
+     *      绝大多数 App 的开屏、插屏、激励视频都走这些 SDK，不依赖 App 内部类名
+     *   2. 开屏看门狗 —— 文案识别 + 大尺寸广告 View，6 秒窗口内有效
+     *   3. 摇一摇 —— 调用栈里出现广告类才拦传感器，不碰正常计步/横竖屏
+     *   4. 视图层 —— 类名含 ad 词的 View 直接 detach，混淆过的 App 自然无效
+     *
+     * 原则：宁可少杀，不制造崩溃。通用 App 里不装 AdHook 那种按类名扫全包的钩子。
+     */
+    private static void installGeneric(ClassLoader cl, String pkg) {
+        if (Cfg.KILL_AD_SDK) {
+            try {
+                // 通用 App 用安全模式：只改 isReady 这类查询，不吞 load/show
+                SdkHook.installSafe(cl);
+                Xp.log("generic sdk ok");
+            } catch (Throwable t) {
+                Xp.err("generic SdkHook failed", t);
+            }
+        }
+        if (Cfg.KILL_SPLASH) {
+            try {
+                SplashWatch.install();
+                Xp.log("generic splashwatch ok");
+            } catch (Throwable t) {
+                Xp.err("generic SplashWatch failed", t);
+            }
+        }
+        if (Cfg.KILL_SHAKE) {
+            try {
+                ShakeBlock.install(cl);
+                Xp.log("generic shake ok");
+            } catch (Throwable t) {
+                Xp.err("generic ShakeBlock failed", t);
+            }
+        }
+        if (Cfg.GENERIC_VIEWS && !skipViewHook(pkg)) {
+            try {
+                ViewHook.install();
+                Xp.log("generic view ok");
+            } catch (Throwable t) {
+                Xp.err("generic ViewHook failed", t);
+            }
         }
     }
 
@@ -100,12 +200,7 @@ public final class Bootstrap {
      *   所以先让 isAd() 返回 false，再兜住视图层。
      */
     private static void installKuaishou(ClassLoader cl, Profile p) {
-        try {
-            VHook.install();
-            Xp.log("ks view hooks ok");
-        } catch (Throwable t) {
-            Xp.err("VHook failed", t);
-        }
+        // 视图层方案已移除：会误伤粉丝数、获赞栏等统计数字
 
         if (Cfg.KILL_SPLASH) {
             try {
@@ -124,29 +219,27 @@ public final class Bootstrap {
             Xp.err("KsSplash failed", t);
         }
 
-        // 快手开屏：压缩倒计时
-        try {
-            KsTimer.install();
-            Xp.log("ks timer ok");
-        } catch (Throwable t) {
-            Xp.err("KsTimer failed", t);
+        // 快手开屏：压缩倒计时（默认关闭，会误伤延时加载的数据）
+        if (Cfg.KS_TIMER) {
+            try {
+                KsTimer.install();
+                Xp.log("ks timer ok");
+            } catch (Throwable t) {
+                Xp.err("KsTimer failed", t);
+            }
         }
 
-        // 信息流广告：靠"广告"角标识别，不依赖任何类名
-        try {
-            KsWatch.install();
-            Xp.log("ks watch ok");
-        } catch (Throwable t) {
-            Xp.err("KsWatch failed", t);
-        }
+        // 角标扫描已移除：会把数字栏连带隐藏
 
-        if (Cfg.KILL_AD_SDK) {
+        if (Cfg.KILL_AD_SDK && Cfg.KS_SDKHOOK) {
             try {
                 SdkHook.installFiltered(cl, p.sdkPrefix);
             } catch (Throwable t) {
                 Xp.err("SdkHook failed", t);
             }
-            // 广告不加载了，但 App 在等失败回调，这里立刻回掉，避免开屏卡住
+        }
+        // FastSkip 默认关闭，会误伤统计数据的 load 方法
+        if (Cfg.KS_FASTSKIP) {
             try {
                 FastSkip.install(cl);
             } catch (Throwable t) {
@@ -159,10 +252,60 @@ public final class Bootstrap {
             @Override
             public void run() {
                 try {
-                    KsHook.install(loader);
+                    if (Cfg.KS_DATA) {
+                        KsHook.install(loader);
+                    }
                     Xp.log("ks hooks done");
                 } catch (Throwable t) {
                     Xp.err("KsHook failed", t);
+                }
+            }
+        };
+        runHeavy(heavy);
+    }
+
+    /*
+     * 酷安：开屏 + 信息流。
+     * 规则移植自开源项目 coolapk-purifier（MIT）。
+     * 不做设置页，不弹任何提示。
+     */
+    private static void installCoolapk(ClassLoader cl, Profile p) {
+        try {
+            CoSplash.install();
+            Xp.log("co splash ok");
+        } catch (Throwable t) {
+            Xp.err("CoSplash failed", t);
+        }
+
+        final ClassLoader loader = cl;
+        Runnable heavy = new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    CoFeed.install(loader);
+                    Xp.log("co feed done");
+                } catch (Throwable t) {
+                    Xp.err("CoFeed failed", t);
+                }
+            }
+        };
+        runHeavy(heavy);
+    }
+
+    /*
+     * 知乎：启动广告 + 信息流 + 回答列表。
+     * 规则移植自开源项目 Zhiliao（MIT）。
+     */
+    private static void installZhihu(ClassLoader cl, Profile p) {
+        final ClassLoader loader = cl;
+        Runnable heavy = new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    ZhAd.install(loader);
+                    Xp.log("zh hooks done");
+                } catch (Throwable t) {
+                    Xp.err("ZhAd failed", t);
                 }
             }
         };
@@ -239,7 +382,7 @@ public final class Bootstrap {
             @Override
             public void run() {
                 try {
-                    if (Cfg.KILL_PREFS) {
+                    if (Cfg.KILL_PREFS && Cfg.NETEASE_PREFS) {
                         PrefsHook.install(loader);
                     }
                     if (Cfg.KILL_AD_CLASSES) {

@@ -57,6 +57,16 @@ public final class Names {
             "free", "noad", "no", "none", "remove", "without", "disable", "disabled", "off", "block"
     };
 
+        /*
+         * 数据类键：名字里带 ad 但存的是 cookie / token / 缓存这类内容，
+         * 不是"广告开关"。把它们读成空值会直接把广告模块自己的初始化搞崩
+         * （issue #5：AdCookieStore.decodeCookie 拿到 null 后 NPE）。
+         */
+    private static final String[] DATA_WORD = {
+            "cookie", "cookies", "token", "session", "store", "storage",
+            "cache", "file", "path", "url", "secret", "password", "account"
+    };
+
         // 开屏 / 启动页语义
     private static final String[] SPLASH_WORD = {
             "splash", "welcome", "launch", "launcher", "startup"
@@ -238,7 +248,12 @@ public final class Names {
         if (containsAny(w, REVERSE_WORD)) {
             return false;
         }
-        return containsAny(w, SWITCH_WORD) || w.contains("ad");
+        // ad_cookie / adToken 这类是数据，不是开关
+        if (containsAny(w, DATA_WORD)) {
+            return false;
+        }
+        // 必须带开关语义才算，光有 ad 不算
+        return containsAny(w, SWITCH_WORD);
     }
 
     public static boolean isSdkClass(String fqcn) {
