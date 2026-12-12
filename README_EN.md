@@ -12,6 +12,13 @@ An Android ad-blocking LSPosed module based on [libxposed](https://github.com/li
 - **Domain blocking**: ad and tracking domains are rewritten to 127.0.0.1, so SDKs take their "no ad" path without stalling startup
 - **Shake-to-jump ads**: sensor registration is blocked only when an ad class is on the call stack, leaving step counting and orientation unaffected
 
+## Coverage
+
+- **Dedicated rules**: NetEase Cloud Music, Coolapk, Zhihu — splash + feed
+- **Splash only**: Kuaishou / Kuaishou Lite — the feed data-layer filter is off by default (it breaks like / follower counters)
+- **Compatibility mode**: Tencent Video — splash only, so the player does not hang waiting for an ad callback
+- **Generic rules**: all other apps in scope — ad SDK entry blocking + domain blocking + splash + shake + ad views
+
 ## Installation
 
 1. Install an LSPosed build with libxposed API 102 support

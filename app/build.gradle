@@ -79,4 +79,7 @@ android {
 dependencies {
     // libxposed api 102，本地 aar，不需要联网
     compileOnly files('libs/api-102.0.0.aar')
+
+    // 纯逻辑单元测试（AdDomain / Names），不需要 Android 设备
+    testImplementation 'junit:junit:4.13.2'
 }
