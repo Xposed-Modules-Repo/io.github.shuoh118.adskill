@@ -7,7 +7,7 @@ An Android ad-blocking LSPosed module based on [libxposed](https://github.com/li
 ## Features
 
 - **Splash ads**: text detection + oversized ad views + skip-button removal, active within a 6-second window after process start
-- **Feed ads**: handled per app, removed at the data layer or detached at the view layer
+- **Feed ads**: handled per app, removed at the data layer or detached at the view layer; in generic mode, list items with ad markers are dropped from Gson / fastjson results
 - **Ad SDKs**: blocks the entry points of Pangle, GDT, Baidu, Kuaishou Union, Mintegral, Sigmob, TopOn and more
 - **Domain blocking**: ad and tracking domains are rewritten to 127.0.0.1, so SDKs take their "no ad" path without stalling startup
 - **Shake-to-jump ads**: sensor registration is blocked only when an ad class is on the call stack, leaving step counting and orientation unaffected

@@ -20,8 +20,8 @@ cd "$(dirname "$0")"
 
 # ---------------- 配置 ----------------
 PROJECT="adskill"
-VERSION="4.2"
-VERSION_CODE="6"
+VERSION="4.3"
+VERSION_CODE="7"
 
 ANDROID_HOME="${ANDROID_HOME:-/opt/android}"
 BT_VERSION="${BT_VERSION:-35.0.0}"

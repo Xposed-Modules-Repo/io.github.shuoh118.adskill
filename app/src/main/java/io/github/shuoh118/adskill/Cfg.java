@@ -129,6 +129,15 @@ public final class Cfg {
      */
     public static final boolean GENERIC_VIEWS = true;
 
+    /*
+     * 通用应用是否启用模型层信息流过滤。
+     *
+     * 服务端把广告作为一条普通数据塞进列表，模型上带 isAd / isSponsored=true，
+     * 视图层看起来和普通卡片一样，只能从解析结果里剔除。
+     * 只删「类名整词含 ad」或「boolean 广告标记为 true」的列表项，风险相对低。
+     */
+    public static final boolean GENERIC_MODEL_FILTER = true;
+
     // ---------- 开屏 ----------
 
     // 开屏广告处理

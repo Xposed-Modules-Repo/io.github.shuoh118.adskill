@@ -192,6 +192,14 @@ public final class Bootstrap {
                 Xp.err("generic ViewHook failed", t);
             }
         }
+        if (Cfg.GENERIC_MODEL_FILTER && !skipViewHook(pkg)) {
+            try {
+                AdModel.install(cl);
+                Xp.log("generic model ok");
+            } catch (Throwable t) {
+                Xp.err("generic AdModel failed", t);
+            }
+        }
     }
 
     /*
